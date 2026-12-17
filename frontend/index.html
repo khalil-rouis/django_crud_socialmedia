@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feed — Social</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23111%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">social</a>
+      <div class="header-user" id="header-user"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <form id="composer" class="card composer">
+      <textarea id="content" name="content" placeholder="What's on your mind?" maxlength="5000"></textarea>
+      <div class="previews" id="previews"></div>
+      <div class="composer-bar">
+        <label class="file-pick">
+          + Add photos
+          <input type="file" id="images" accept="image/*" multiple>
+        </label>
+        <button class="btn" type="submit">Post</button>
+      </div>
+      <div class="error" id="composer-error"></div>
+    </form>
+
+    <div id="feed" class="stack" style="margin-top:16px"></div>
+    <div class="pager" id="pager"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const authed = requireAuth();
+    if (authed) renderHeader();
+
+    const feed = document.getElementById("feed");
+    const pager = document.getElementById("pager");
+    let nextUrl = null;
+
+    async function loadPosts(url = "/posts/", append = false) {
+      try {
+        const data = await api(url);
+        if (!append) feed.replaceChildren();
+        if (!data.results.length && !append) {
+          feed.append(el("p", { class: "empty" }, "No posts yet. Be the first to share something."));
+        }
+        data.results.forEach((p) => feed.append(renderPost(p)));
+        nextUrl = data.next;
+        pager.replaceChildren(
+          nextUrl ? el("button", { class: "btn btn-ghost", onclick: () => loadPosts(nextUrl, true) }, "Load more") : "",
+        );
+      } catch (e) {
+        feed.replaceChildren(el("p", { class: "empty" }, e.message));
+      }
+    }
+
+    /* ---- Composer ---- */
+    const composer = document.getElementById("composer");
+    const content = document.getElementById("content");
+    const fileInput = document.getElementById("images");
+    const previews = document.getElementById("previews");
+    const composerError = document.getElementById("composer-error");
+    let files = [];
+
+    function renderPreviews() {
+      previews.replaceChildren(...files.map((f, i) => {
+        const img = el("img", { src: URL.createObjectURL(f), alt: "", title: "Click to remove", style: "cursor:pointer" });
+        img.addEventListener("click", () => { files.splice(i, 1); renderPreviews(); });
+        return img;
+      }));
+    }
+
+    fileInput.addEventListener("change", () => {
+      files = files.concat([...fileInput.files]).slice(0, 10);
+      fileInput.value = "";
+      renderPreviews();
+    });
+
+    composer.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      composerError.textContent = "";
+      if (!content.value.trim() && !files.length) {
+        composerError.textContent = "Write something or add a photo.";
+        return;
+      }
+      const btn = composer.querySelector("button[type=submit]");
+      btn.disabled = true;
+
+      const body = new FormData();
+      body.append("content", content.value);
+      files.forEach((f) => body.append("uploaded_images", f));
+
+      try {
+        const post = await api("/posts/", { method: "POST", body });
+        feed.querySelector(".empty")?.remove();
+        feed.prepend(renderPost(post));
+        content.value = "";
+        files = [];
+        renderPreviews();
+      } catch (err) {
+        composerError.textContent = err.message;
+      }
+      btn.disabled = false;
+    });
+
+    if (authed) loadPosts();
+  </script>
+</body>
+</html>

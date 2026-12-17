@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Post — Social</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23111%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">social</a>
+      <div class="header-user" id="header-user"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <a class="back" href="index.html">← Back to feed</a>
+    <div id="post"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const authed = requireAuth();
+    if (authed) renderHeader();
+
+    const slot = document.getElementById("post");
+    const id = new URLSearchParams(location.search).get("id");
+
+    authed && (async () => {
+      if (!id) { slot.append(el("p", { class: "empty" }, "No post selected.")); return; }
+      try {
+        const post = await api(`/posts/${encodeURIComponent(id)}/`);
+        slot.append(renderPost(post, { previewComments: null }));
+        slot.querySelector(".comment-form input")?.focus();
+      } catch (e) {
+        slot.append(el("p", { class: "empty" }, e.status === 404 ? "This post doesn't exist." : e.message));
+      }
+    })();
+  </script>
+</body>
+</html>
