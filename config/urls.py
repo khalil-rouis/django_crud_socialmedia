@@ -1,10 +1,16 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.generic import RedirectView
+from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 urlpatterns = [
+    # Frontend (plain HTML/CSS/JS in /frontend), served on the same origin as the API
+    path("", RedirectView.as_view(url="/app/index.html", permanent=False)),
+    path("app/", RedirectView.as_view(url="/app/index.html", permanent=False)),
+    re_path(r"^app/(?P<path>.+)$", serve, {"document_root": settings.BASE_DIR / "frontend"}),
     path("admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls")),
     path("api/", include("posts.urls")),

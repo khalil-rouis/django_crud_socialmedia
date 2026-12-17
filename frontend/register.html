@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up — Social</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23111%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="auth">
+    <h1>Create an account</h1>
+    <p class="sub">It takes less than a minute.</p>
+
+    <form id="register-form" class="card" enctype="multipart/form-data">
+      <div class="field row">
+        <div class="field">
+          <label for="first_name">First name</label>
+          <input type="text" id="first_name" name="first_name" autocomplete="given-name" required>
+        </div>
+        <div class="field">
+          <label for="last_name">Last name</label>
+          <input type="text" id="last_name" name="last_name" autocomplete="family-name" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required>
+      </div>
+      <div class="field">
+        <label for="phone">Phone <span class="muted">(optional)</span></label>
+        <input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="20">
+      </div>
+      <div class="field">
+        <label for="address">Address <span class="muted">(optional)</span></label>
+        <input type="text" id="address" name="address" autocomplete="street-address" maxlength="255">
+      </div>
+      <div class="field">
+        <label for="profile_picture">Profile picture <span class="muted">(optional)</span></label>
+        <input type="file" id="profile_picture" name="profile_picture" accept="image/*">
+      </div>
+      <button class="btn btn-block" type="submit">Sign up</button>
+      <div class="error" id="error"></div>
+    </form>
+
+    <p class="switch">Already have an account? <a href="login.html">Log in</a></p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    redirectIfLoggedIn();
+
+    const form = document.getElementById("register-form");
+    const error = document.getElementById("error");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      error.textContent = "";
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true;
+
+      const body = new FormData(form);
+      if (!form.profile_picture.files.length) body.delete("profile_picture");
+
+      try {
+        const data = await api("/auth/register/", { method: "POST", auth: false, body });
+        session.save(data);
+        location.href = "index.html";
+      } catch (err) {
+        error.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
